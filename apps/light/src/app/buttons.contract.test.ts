@@ -135,11 +135,14 @@ describe('what L-315 must leave alone', () => {
       'font-medium',
       'min-h-11',
       'md:min-h-0',
+      'transition-colors',
+      'motion-reduce:transition-none',
       'border',
       'border-line',
       'bg-card',
       'text-ink',
       'hover:bg-sunken',
+      'active:bg-line',
     ]);
   });
 
@@ -222,5 +225,39 @@ describe('quiet buttons look pressable (L-458)', () => {
     expect(wordsContrast('text-ink-faint', 'sunken')).toBeLessThan(4.8);
     expect(wordsContrast('text-teal', 'sunken')).toBeLessThan(4.5);
     expect(wordsContrast('px-3', 'card')).toBe(0);
+  });
+});
+
+// --- Buttons answer a press, and ease between looks (L-471) -------------------
+
+/** Why a style gives no feedback on press, or null. */
+function pressProblem(style: string): string | null {
+  const look = enabledLook(style);
+  if (!look.some((name) => name.startsWith('active:bg-'))) return 'declares no pressed background';
+  if (!look.includes('transition-colors')) return 'snaps between looks';
+  if (!look.includes('motion-reduce:transition-none')) return 'ignores reduced motion';
+  return null;
+}
+
+describe('every button answers a press and eases between looks (L-471)', () => {
+  it.each(STYLES)(
+    '%s has a pressed look, a colour fade and a reduced-motion off switch',
+    (_n, style) => {
+      expect(pressProblem(style)).toBeNull();
+    },
+  );
+
+  it.each(STYLES)('boundary: %s pressed is not the same fill as hovered', (_n, style) => {
+    const fill = (state: string): string[] =>
+      inState(style, state)
+        .filter((name) => name.startsWith(`${state}:bg-`))
+        .map((name) => name.slice(state.length + 1));
+    expect(fill('active')).not.toEqual(fill('hover'));
+  });
+
+  it('negative: the check refuses a hover-only style, a snapping one and one that ignores reduced motion', () => {
+    expect(pressProblem('bg-blue hover:bg-navy')).toBe('declares no pressed background');
+    expect(pressProblem('bg-blue active:bg-ink')).toBe('snaps between looks');
+    expect(pressProblem('bg-blue active:bg-ink transition-colors')).toBe('ignores reduced motion');
   });
 });

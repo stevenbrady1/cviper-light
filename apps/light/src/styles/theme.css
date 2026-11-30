@@ -140,6 +140,11 @@
   --color-warning: #b45309;
   --color-danger: #b5332a;
 
+  /* --- Motion ----------------------------------------------------------- */
+  /* How long a `transition-*` utility takes: the buttons' colour fade (L-471).
+     Short enough to read as an answer to the pointer, not as an animation. */
+  --default-transition-duration: 120ms;
+
   /* --- Radii: EXACTLY THREE --------------------------------------------- */
   /*
    * control  8px   buttons, inputs, selects, chips — anything you click or type
@@ -279,7 +284,8 @@
 
   /*
    * The motion budget: ONE moment, and it is a card arriving in its new column.
-   * Everything else in this app is still. `prefers-reduced-motion` removes even
+   * Nothing else MOVES. A button's colour fade (L-471) is feedback, not motion:
+   * nothing changes place or size. `prefers-reduced-motion` removes even
    * that one.
    */
   @keyframes cviper-card-settle {
