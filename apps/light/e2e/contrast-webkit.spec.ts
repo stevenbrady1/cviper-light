@@ -148,7 +148,14 @@ after(async () => {
 });
 
 async function open(query: string, viewport: { width: number; height: number }): Promise<Page> {
-  const context = await browser.newContext({ viewport, colorScheme: 'light' });
+  // Reduced motion, here and in every context below: a button eases between its
+  // looks over 120ms (L-471), and axe reading a colour mid-fade reports a
+  // contrast no one ever rests on. This measures the look it settles on.
+  const context = await browser.newContext({
+    viewport,
+    colorScheme: 'light',
+    reducedMotion: 'reduce',
+  });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -3710,7 +3717,11 @@ async function openWithMonoStandIn(
   viewport: { width: number; height: number },
   query = '?seen=1',
 ): Promise<StandInApp> {
-  const context = await browser.newContext({ viewport, colorScheme: 'light' });
+  const context = await browser.newContext({
+    viewport,
+    colorScheme: 'light',
+    reducedMotion: 'reduce',
+  });
   const served: string[] = [];
   let held: string[] = [];
   let gate: Promise<void> | null = null;
@@ -4524,6 +4535,7 @@ async function openMarks(markWindow: MarkWindow): Promise<Page> {
     viewport: markWindow.viewport,
     deviceScaleFactor: markWindow.scale,
     colorScheme: 'light',
+    reducedMotion: 'reduce',
   });
   const page = await context.newPage();
   const errors: string[] = [];
@@ -5168,7 +5180,12 @@ async function openHintSheet(
   viewport: { width: number; height: number },
   touch = false,
 ): Promise<Page> {
-  const context = await browser.newContext({ viewport, hasTouch: touch, colorScheme: 'light' });
+  const context = await browser.newContext({
+    viewport,
+    hasTouch: touch,
+    colorScheme: 'light',
+    reducedMotion: 'reduce',
+  });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -6179,7 +6196,11 @@ interface PriorityReport {
 }
 
 async function openPriorities(): Promise<Page> {
-  const context = await browser.newContext({ viewport: PRIORITY_WINDOW, colorScheme: 'light' });
+  const context = await browser.newContext({
+    viewport: PRIORITY_WINDOW,
+    colorScheme: 'light',
+    reducedMotion: 'reduce',
+  });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

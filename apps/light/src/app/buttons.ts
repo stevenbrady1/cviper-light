@@ -30,15 +30,20 @@
 // `min-h-11` below `md`: 44px is the smallest thing a thumb reliably hits,
 // and every button in the app is a thumb target on a phone (L-81). Above `md`
 // the buttons keep their natural height.
+//
+// Every style fades between its looks and has a pressed look that differs from
+// its hover (L-471): a button that does not answer a press leaves the user
+// unsure the click landed. Colour only, 120ms (`--default-transition-duration`
+// in theme.css), and off under reduced motion.
 const BASE =
   'inline-flex items-center justify-center gap-1.5 rounded-control px-3 py-1.5 font-medium ' +
-  'min-h-11 md:min-h-0 disabled:cursor-not-allowed';
+  'min-h-11 md:min-h-0 transition-colors motion-reduce:transition-none disabled:cursor-not-allowed';
 
-export const PRIMARY_BUTTON = `${BASE} bg-blue text-ink-inverse hover:bg-navy disabled:bg-line disabled:text-ink-faint`;
+export const PRIMARY_BUTTON = `${BASE} bg-blue text-ink-inverse hover:bg-navy active:bg-ink disabled:bg-line disabled:text-ink-faint`;
 
-export const SECONDARY_BUTTON = `${BASE} border border-line bg-card text-ink hover:bg-sunken disabled:border-transparent disabled:bg-line disabled:text-ink-faint aria-disabled:border-transparent aria-disabled:bg-line`;
+export const SECONDARY_BUTTON = `${BASE} border border-line bg-card text-ink hover:bg-sunken active:bg-line disabled:border-transparent disabled:bg-line disabled:text-ink-faint aria-disabled:border-transparent aria-disabled:bg-line`;
 
-export const DESTRUCTIVE_BUTTON = `${BASE} bg-danger text-ink-inverse hover:bg-danger/90 disabled:bg-line disabled:text-ink-faint`;
+export const DESTRUCTIVE_BUTTON = `${BASE} bg-danger text-ink-inverse hover:bg-danger/90 active:bg-danger disabled:bg-line disabled:text-ink-faint`;
 
 /**
  * A quiet, text-only button for the third-rank actions. Blue words say "press

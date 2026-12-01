@@ -930,3 +930,63 @@ describe('one line of choices, and the advert box as the hero (L-446)', () => {
     expect(cvNote.closest('[data-slot="footnotes"]')).not.toBeNull();
   });
 });
+
+/**
+ * L-472 — the result is what the screen is for, so once there is one it comes
+ * first. It used to sit under the form, most of it below the fold: pressing
+ * "Check this CV" looked as if nothing had happened.
+ */
+describe('the result comes first (L-472)', () => {
+  /** True when `first` is earlier in the page than `second`. */
+  function comesBefore(first: HTMLElement, second: HTMLElement): boolean {
+    return (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  }
+
+  async function check(user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> {
+    await screen.findByDisplayValue('Jordan Lewis CV.pdf');
+    await user.type(screen.getByTestId('analysis-job-text'), ADVERT);
+    await user.click(screen.getByTestId('analysis-run'));
+    return screen.findByTestId('analysis-result');
+  }
+
+  it('after a check, the result is above the advert box', async () => {
+    const user = userEvent.setup();
+    await renderView({ port: createFakeAnalysisPort({ cvs: [EXISTING_CV] }) });
+
+    const result = await check(user);
+
+    expect(comesBefore(result, screen.getByTestId('analysis-job-text'))).toBe(true);
+  });
+
+  it('negative: before any check, the form still comes first', async () => {
+    await renderView({ port: createFakeAnalysisPort({ cvs: [EXISTING_CV] }) });
+
+    expect(
+      comesBefore(screen.getByTestId('analysis-job-text'), screen.getByTestId('analysis-empty')),
+    ).toBe(true);
+  });
+
+  it('the page goes back to the top when a result arrives, so the score is on screen', async () => {
+    const user = userEvent.setup();
+    await renderView({ port: createFakeAnalysisPort({ cvs: [EXISTING_CV] }) });
+    const scroller = screen.getByTestId('analysis-scroller');
+    scroller.scrollTop = 400;
+
+    await check(user);
+
+    expect(scroller.scrollTop).toBe(0);
+  });
+
+  it('boundary: the advert box is the same box, still holding its text and the focus', async () => {
+    const user = userEvent.setup();
+    await renderView({ port: createFakeAnalysisPort({ cvs: [EXISTING_CV] }) });
+    const box = screen.getByTestId('analysis-job-text');
+    const button = screen.getByTestId('analysis-run');
+
+    await check(user);
+
+    expect(screen.getByTestId('analysis-job-text')).toBe(box);
+    expect((box as HTMLTextAreaElement).value).toBe(ADVERT);
+    expect(document.activeElement).toBe(button);
+  });
+});

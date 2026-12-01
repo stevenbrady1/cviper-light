@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { type Analysis as AnalysisRow, type Cv, type Job, type Result } from '@cviper/core-types';
 import { runGates } from '@cviper/keyword-scoring';
@@ -594,6 +594,13 @@ export function Analysis({
   };
   const run = { running, disabledReason, onRun: () => void onRun(), progressText, elapsed };
 
+  // A new result is shown from its top (L-472): the button that asked for it
+  // is now below it. Set, not eased — nothing in this app moves but one card.
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (result !== null && scrollerRef.current !== null) scrollerRef.current.scrollTop = 0;
+  }, [result]);
+
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="view-analysis">
       {/* "Past checks" (L-444). The one blue button stays in the advert box's bar, by its reason. */}
@@ -636,68 +643,18 @@ export function Analysis({
 
       <div className="flex min-h-0 flex-1">
         <div
+          ref={scrollerRef}
+          data-testid="analysis-scroller"
           className={`min-h-0 min-w-0 flex-1 overflow-y-auto ${SIDE_PADDING} ${SCROLL_GUTTER} py-4 md:py-5`}
         >
           <div data-content-column className={`${CONTENT_COLUMN} space-y-5`}>
-            <Composer
-              sentence={
-                <>
-                  <AnalysisCvPicker {...cvPicker} />
-                  <AnalysisEngine {...engine} />
-                  <AnalysisCvUpload {...cvPicker} />
-                </>
-              }
-              // Only when there is something to say: an empty slot still takes a gap.
-              notices={
-                (uploadProblem ?? exportMessage ?? jobNote ?? warnings[0] ?? null) ===
-                null ? null : (
-                  <div className="space-y-2">
-                    <AnalysisCvNotices {...cvPicker} />
-                    <AnalysisJobNote jobNote={jobNote} />
-                  </div>
-                )
-              }
-              editor={<AnalysisAdvert {...advert} />}
-              barStart={jobs.length === 0 ? null : <AnalysisJobChip {...advert} />}
-              barEnd={<AnalysisRunBar {...run} />}
-              footnotes={
-                <div className="flex flex-col gap-2">
-                  <AnalysisRunStatus {...run} />
-                  <AnalysisEngineNotes {...engine} />
-                  <AnalysisCvNote />
-                  <AnalysisEngineConsents {...engine} />
-                </div>
-              }
-            />
-
-            {/* ── 5. The result ─────────────────────────────────────────── */}
-            {result === null ? (
-              <EmptyState
-                testId="analysis-empty"
-                icon="analysis"
-                title="Nothing checked yet."
-                // cviper-allow-absolute-privacy-claim: the sentence names its own
-                // subject — "The basic match" — which is the keyword scorer in
-                // packages/keyword-scoring and reaches no network at all.
-                body="Pick a CV, paste an advert, and press the button. The basic match needs no account and no set-up, and nothing leaves this machine."
-                // L-277: before the user has a CV, one click shows what a check
-                // gives back. Secondary, so the view keeps its one blue button.
-                // Only while there is no CV: after that the real thing is right
-                // there and a sample would be in the way.
-                action={
-                  cvsLoaded && cvs.length === 0 && sample === null ? (
-                    <button
-                      type="button"
-                      data-testid="analysis-try-sample"
-                      onClick={() => setSample(runSample())}
-                      className={SECONDARY_BUTTON}
-                    >
-                      Try it with a sample CV
-                    </button>
-                  ) : undefined
-                }
-              />
-            ) : (
+            {/*
+              The result FIRST, once there is one (L-472): it is what the screen is
+              for, and under the form most of it was below the fold. The form keeps
+              its place in the tree either way, so the advert box is never remounted
+              and the button that was pressed keeps the focus.
+            */}
+            {result === null ? null : (
               <>
                 {/* Before the score, never in it — see `GateNotice.tsx`. */}
                 {gates === null ? null : <GateNotice results={gates} />}
@@ -750,6 +707,65 @@ export function Analysis({
                   />
                 )}
               </>
+            )}
+
+            <Composer
+              sentence={
+                <>
+                  <AnalysisCvPicker {...cvPicker} />
+                  <AnalysisEngine {...engine} />
+                  <AnalysisCvUpload {...cvPicker} />
+                </>
+              }
+              // Only when there is something to say: an empty slot still takes a gap.
+              notices={
+                (uploadProblem ?? exportMessage ?? jobNote ?? warnings[0] ?? null) ===
+                null ? null : (
+                  <div className="space-y-2">
+                    <AnalysisCvNotices {...cvPicker} />
+                    <AnalysisJobNote jobNote={jobNote} />
+                  </div>
+                )
+              }
+              editor={<AnalysisAdvert {...advert} />}
+              barStart={jobs.length === 0 ? null : <AnalysisJobChip {...advert} />}
+              barEnd={<AnalysisRunBar {...run} />}
+              footnotes={
+                <div className="flex flex-col gap-2">
+                  <AnalysisRunStatus {...run} />
+                  <AnalysisEngineNotes {...engine} />
+                  <AnalysisCvNote />
+                  <AnalysisEngineConsents {...engine} />
+                </div>
+              }
+            />
+
+            {result !== null ? null : (
+              <EmptyState
+                testId="analysis-empty"
+                icon="analysis"
+                title="Nothing checked yet."
+                // cviper-allow-absolute-privacy-claim: the sentence names its own
+                // subject — "The basic match" — which is the keyword scorer in
+                // packages/keyword-scoring and reaches no network at all.
+                body="Pick a CV, paste an advert, and press the button. The basic match needs no account and no set-up, and nothing leaves this machine."
+                // L-277: before the user has a CV, one click shows what a check
+                // gives back. Secondary, so the view keeps its one blue button.
+                // Only while there is no CV: after that the real thing is right
+                // there and a sample would be in the way.
+                action={
+                  cvsLoaded && cvs.length === 0 && sample === null ? (
+                    <button
+                      type="button"
+                      data-testid="analysis-try-sample"
+                      onClick={() => setSample(runSample())}
+                      className={SECONDARY_BUTTON}
+                    >
+                      Try it with a sample CV
+                    </button>
+                  ) : undefined
+                }
+              />
             )}
 
             {sample !== null && result === null ? (
