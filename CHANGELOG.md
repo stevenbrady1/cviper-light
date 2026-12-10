@@ -8,6 +8,15 @@ All notable changes to CViper Light are recorded here. The format follows
 
 Changes waiting for the next release are in [`changes/unreleased/`](changes/unreleased/), one file per change, so two pull requests never edit the same lines here (L-303). `pnpm changelog:preview` shows them as they will appear; `pnpm changelog:release <version> <date>` writes them in below. See [CONTRIBUTING.md](CONTRIBUTING.md#the-changelog).
 
+## [0.20.0] — 2026-12-10
+
+Buttons answer a press, and the Analysis score shows first. Every button now darkens while it is pressed, and after a check the result sits at the top of the Analysis screen instead of below the advert box.
+
+### Changed
+
+- On Analysis, the result now appears above the form once a CV has been checked, and the page goes back to the top so the score is on screen straight away. It used to sit under the advert box, mostly out of sight. Before a first check the screen is unchanged (L-472).
+- Buttons now fade between their looks instead of snapping, and every kind of button darkens while it is pressed, so a click or tap visibly lands. The fade is colour only and is off when the system asks for reduced motion (L-471).
+
 ## [0.19.0] — 2026-11-27
 
 Every control matches. The last drop-downs, tick boxes and fold-out sections now look the same as the rest of the app, and a new check keeps them that way.
@@ -792,7 +801,8 @@ source of truth.
   the import preview and the delete confirmation now name them: "2 jobs, 1 CV,
   3 archived documents and your profile".
 
-[Unreleased]: https://github.com/stevenbrady1/cviper-light/compare/light-v0.19.0...main
+[Unreleased]: https://github.com/stevenbrady1/cviper-light/compare/light-v0.20.0...main
+[0.20.0]: https://github.com/stevenbrady1/cviper-light/compare/light-v0.19.0...light-v0.20.0
 [0.19.0]: https://github.com/stevenbrady1/cviper-light/compare/light-v0.18.0...light-v0.19.0
 [0.18.0]: https://github.com/stevenbrady1/cviper-light/compare/light-v0.17.0...light-v0.18.0
 [0.17.0]: https://github.com/stevenbrady1/cviper-light/compare/light-v0.16.0...light-v0.17.0
