@@ -408,6 +408,18 @@ describe('validateDraft — the advert fields', () => {
     expect(validateDraft(draft({ postedDate: '2026-13-45' })).postedDate).toBeDefined();
   });
 
+  // L-473: `new Date` rolls these forward to a real day, so a shape check plus
+  // "did it parse" let them through, and `JobSchema` then refused the stored row.
+  it('negative: refuses a day the month does not have', () => {
+    for (const postedDate of ['2026-02-30', '2026-02-29', '2026-04-31']) {
+      expect(validateDraft(draft({ postedDate })).postedDate, postedDate).toBeDefined();
+    }
+  });
+
+  it('boundary: a leap day in a leap year passes', () => {
+    expect(validateDraft(draft({ postedDate: '2028-02-29' }))).toEqual({});
+  });
+
   it('boundary: a well-formed date passes', () => {
     expect(validateDraft(draft({ postedDate: '2026-08-18' }))).toEqual({});
   });

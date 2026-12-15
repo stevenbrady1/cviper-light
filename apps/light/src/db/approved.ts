@@ -55,6 +55,3 @@ export function registeredSql(): string[] {
 
 /** Statements the connection itself sends, outside any one table's module. */
 export const FOREIGN_KEYS_ON = approved('PRAGMA foreign_keys = ON;');
-export const BEGIN = approved('BEGIN IMMEDIATE;');
-export const COMMIT = approved('COMMIT;');
-export const ROLLBACK = approved('ROLLBACK;');

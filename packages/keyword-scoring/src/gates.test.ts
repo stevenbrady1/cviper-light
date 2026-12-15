@@ -155,6 +155,54 @@ describe('eligibility — against the profile', () => {
     }
   });
 
+  // L-473: a "not" that negates HOLDING a visa is a need, not a right.
+  it('fails when the profile says it does not hold a visa and needs sponsorship', () => {
+    for (const rights of [
+      'I need sponsorship as I do not hold a visa',
+      "I don't have a visa",
+      'Not on any visa yet, will need sponsorship',
+    ]) {
+      const result = eligibility(
+        runGates({
+          advertText: 'We cannot offer visa sponsorship.',
+          languages: NONE,
+          workRights: rights,
+        }),
+      );
+      expect(result.verdict, rights).toBe('fail');
+    }
+  });
+
+  // NEAR MISS for the rule above: a "not" that negates NEEDING one is still a right.
+  it('still reads a negated need as a right', () => {
+    for (const rights of [
+      'No visa needed',
+      "I don't need sponsorship",
+      'Do not require a visa',
+      'Not requiring sponsorship',
+      'Without needing a visa',
+      'No need for sponsorship',
+    ]) {
+      const result = eligibility(
+        runGates({ advertText: CITIZEN_ADVERT, languages: NONE, workRights: rights }),
+      );
+      expect(result.verdict, rights).toBe('pass');
+    }
+  });
+
+  // L-473: "not required" is the advert opening the door, not closing it.
+  it.each([
+    'UK citizenship is not required.',
+    'Applicants are not required to be UK citizens.',
+    'Permanent residency is not essential.',
+  ])('does not treat "%s" as a requirement', (sentence) => {
+    const result = eligibility(
+      runGates({ advertText: sentence, languages: NONE, workRights: 'Need visa sponsorship' }),
+    );
+    expect(result.verdict).toBe('pass');
+    expect(result.quote).toBeNull();
+  });
+
   // Clearance is granted, never held by right — a citizen is still only eligible.
   it('still flags a clearance requirement for a citizen', () => {
     const result = eligibility(

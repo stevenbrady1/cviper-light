@@ -103,10 +103,13 @@ type RequirementKind = 'citizenship' | 'residency' | 'sponsorship' | 'clearance'
  */
 const REQUIREMENT_PATTERNS: readonly (readonly [RequirementKind, RegExp])[] = [
   ['citizenship', /\bcitizens?\s+only\b/iu],
-  ['citizenship', /\bcitizenship\b.*\b(?:required?|requirements?|essential|must|only|needed)\b/iu],
   [
     'citizenship',
-    /\b(?:must|required?|requires|requirement|needs?|need to|only|essential)\b.*\bcitizens?(?:ship)?\b/iu,
+    /\bcitizenship\b.*(?<!\bnot\s+)\b(?:required?|requirements?|essential|must|only|needed)\b/iu,
+  ],
+  [
+    'citizenship',
+    /(?<!\bnot\s+)\b(?:must|required?|requires|requirement|needs?|need to|only|essential)\b.*\bcitizens?(?:ship)?\b/iu,
   ],
   [
     'residency',
@@ -114,7 +117,7 @@ const REQUIREMENT_PATTERNS: readonly (readonly [RequirementKind, RegExp])[] = [
   ],
   [
     'residency',
-    /\b(?:permanent\s+residen(?:t|ce|cy)|indefinite\s+leave\s+to\s+remain|ILR|(?:pre-)?settled\s+status|green\s+card)\b.*\b(?:required?|essential|must|only|needed)\b/iu,
+    /\b(?:permanent\s+residen(?:t|ce|cy)|indefinite\s+leave\s+to\s+remain|ILR|(?:pre-)?settled\s+status|green\s+card)\b.*(?<!\bnot\s+)\b(?:required?|essential|must|only|needed)\b/iu,
   ],
   ['sponsorship', /\bno\s+(?:visa\s+)?sponsorship\b/iu],
   ['sponsorship', /\bwithout\s+(?:visa\s+)?sponsorship\b/iu],
@@ -172,8 +175,11 @@ function findRequirements(advert: readonly string[]): Requirement[] {
  */
 type Standing = 'needs-sponsorship' | 'holds-right' | 'unknown';
 
+// The negation must land on the NEED, never on holding: "do not hold a visa"
+// is a need (L-473). So a bare negation counts only before need/require, and
+// "no visa" only when a need word follows ("no visa needed").
 const NEGATED_NEED =
-  /\b(?:no|not|without|never|don't|do\s+not|doesn't|does\s+not|won't)\s+(?:\w+\s+){0,2}?(?:sponsor\w*|visa)\b/iu;
+  /\b(?:no|not|without|never|don't|do\s+not|doesn't|does\s+not|won't)\s+(?:need|requir)\w*\s+(?:\w+\s+){0,2}?(?:sponsor\w*|visa)\b|\bwithout\s+(?:visa\s+)?sponsor\w*|\bno\s+(?:visa|sponsor\w*)\s+(?:\w+\s+)?(?:needed|required|necessary)\b/iu;
 const NEED =
   /\b(?:sponsor\w*|visa|tier\s*2|tier\s*4|skilled\s+worker|graduate\s+route|student\s+route)\b/iu;
 const RIGHT =

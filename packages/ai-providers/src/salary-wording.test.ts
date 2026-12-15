@@ -70,6 +70,20 @@ describe('nonAnnualSalaryWording — pay that is not a yearly figure', () => {
     expect(nonAnnualSalaryWording('Core hours are 10am to 4pm.')).toBeNull();
   });
 
+  // L-473: a period word only counts when a figure comes right before it.
+  it('does not read a commute or a frequency as a pay period', () => {
+    expect(
+      nonAnnualSalaryWording('Salary £45,000 per annum. Our office is an hour from Manchester.'),
+    ).toBeNull();
+    expect(nonAnnualSalaryWording('£60,000. Stand-ups twice per day, a hour at most.')).toBeNull();
+  });
+
+  it('still reads a rate with pence, a plain number or a space', () => {
+    expect(nonAnnualSalaryWording('Paid £22.50 an hour.')).toBe('hourly');
+    expect(nonAnnualSalaryWording('Rate: 650 per day.')).toBe('daily');
+    expect(nonAnnualSalaryWording('£35  per hour')).toBe('hourly');
+  });
+
   it('boundary: empty and whitespace-only text says nothing', () => {
     expect(nonAnnualSalaryWording('')).toBeNull();
     expect(nonAnnualSalaryWording('   \n  ')).toBeNull();

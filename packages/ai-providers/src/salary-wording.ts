@@ -95,8 +95,9 @@ export const NON_ANNUAL_PATTERNS: readonly (SalaryPattern & {
   },
   {
     wording: 'daily',
-    // Source: `per\s+day`. Kept as-is.
-    pattern: /\bper\s+day\b/i,
+    // Source: `per\s+day`, NARROWED to follow a figure: "twice per day" is
+    // not pay (L-473).
+    pattern: /\d[\d,.]*\s*k?\s*per\s+day\b/i,
     matches: '"£750 per day"',
   },
   {
@@ -120,8 +121,9 @@ export const NON_ANNUAL_PATTERNS: readonly (SalaryPattern & {
   },
   {
     wording: 'hourly',
-    // Source: `per\s+hour`, plus the equally common "an hour".
-    pattern: /\b(?:per|an|a)\s+hour\b/i,
+    // Source: `per\s+hour`, plus the equally common "an hour". NARROWED to
+    // follow a figure: "an hour from Manchester" is a commute (L-473).
+    pattern: /\d[\d,.]*\s*k?\s*(?:per|an|a)\s+hour\b/i,
     matches: '"£35 per hour", "£22 an hour"',
   },
   {

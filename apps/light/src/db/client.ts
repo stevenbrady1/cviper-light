@@ -3,28 +3,24 @@
  * every database operation goes through.
  *
  * ============================================================================
- * WHY EVERY OPERATION IS SERIALISED
+ * TRANSACTIONS ARE ONE CALL (L-473)
  * ============================================================================
  * `tauri-plugin-sql` connects with `sqlx::Pool::connect(...)`, which uses
- * sqlx's default pool: up to TEN connections, created on demand. Each
- * `db.execute()` / `db.select()` acquires a connection independently, so a
- * multi-statement transaction issued as separate calls —
+ * sqlx's default pool: up to TEN connections, created on demand, each retired
+ * after 30 minutes. Each `db.execute()` / `db.select()` acquires a connection
+ * independently, so `BEGIN;` ... `COMMIT;` sent as separate calls was atomic
+ * only while the pool kept handing back the same one. Serialising calls here
+ * was not enough: once the app had been open half an hour, the connection
+ * holding the `BEGIN` was closed on return and every later statement
+ * committed on its own.
  *
- *     BEGIN; INSERT ...; INSERT ...; COMMIT;
+ * So a transaction is `db.transaction([...])`: ONE Rust call that holds a real
+ * `sqlx::Transaction` on one connection. `BEGIN`, `COMMIT` and `ROLLBACK` are
+ * no longer on the approved list, so the old pattern cannot come back.
  *
- * — is only atomic if all four land on the SAME pooled connection. That holds
- * exactly when nothing else touches the pool in between: with one idle
- * connection and strictly sequential access, the pool hands the same one back
- * every time and never opens a second. A concurrent read from a React component
- * during an import would force a second connection, and the transaction would
- * be split across two of them.
- *
- * `withDb()` is what makes that condition true. It is not an optimisation and
- * it is not defensive style — `backup.ts` depends on it for atomicity. Anything
- * that reaches the database goes through it.
- *
- * If this ever proves insufficient, the fix is a Rust-side command that takes a
- * real `sqlx::Transaction`, not a retry loop here.
+ * `withDb()` still serialises every operation, so reads never interleave with
+ * a multi-step operation's own logic. Anything that reaches the database goes
+ * through it.
  * ============================================================================
  */
 import Database, { type SqlConnection } from './sqlBridge';
@@ -69,6 +65,10 @@ function approvedOnly(db: SqlConnection): SqlConnection {
     select: async <T>(query: string, values?: unknown[]) => {
       check(query);
       return db.select<T>(query, values);
+    },
+    transaction: async (statements) => {
+      for (const { sql } of statements) check(sql);
+      return db.transaction(statements);
     },
   };
 }

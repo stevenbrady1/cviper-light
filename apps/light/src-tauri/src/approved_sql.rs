@@ -6,8 +6,6 @@
 // file is not exactly what they render.
 
 pub const APPROVED_SQL: &[&str] = &[
-    r##"BEGIN IMMEDIATE;"##,
-    r##"COMMIT;"##,
     r##"DELETE FROM analyses WHERE id = $1"##,
     r##"DELETE FROM analyses;"##,
     r##"DELETE FROM applications WHERE id = $1"##,
@@ -32,7 +30,6 @@ pub const APPROVED_SQL: &[&str] = &[
     r##"INSERT INTO jobs (id, source, external_id, title, company, location, salary_min, salary_max, salary_currency, salary_period, description, url, posted_date, created_at, agency) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) ON CONFLICT (id) DO UPDATE SET source = excluded.source, external_id = excluded.external_id, title = excluded.title, company = excluded.company, location = excluded.location, salary_min = excluded.salary_min, salary_max = excluded.salary_max, salary_currency = excluded.salary_currency, salary_period = excluded.salary_period, description = excluded.description, url = excluded.url, posted_date = excluded.posted_date, created_at = excluded.created_at, agency = excluded.agency"##,
     r##"INSERT INTO profile (id, headline, languages_json, work_rights, deal_breakers_json, target_sectors_json, career_goals_json, energising_json, draining_json, writing_style, star_examples_json, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (id) DO UPDATE SET headline = excluded.headline, languages_json = excluded.languages_json, work_rights = excluded.work_rights, deal_breakers_json = excluded.deal_breakers_json, target_sectors_json = excluded.target_sectors_json, career_goals_json = excluded.career_goals_json, energising_json = excluded.energising_json, draining_json = excluded.draining_json, writing_style = excluded.writing_style, star_examples_json = excluded.star_examples_json, updated_at = excluded.updated_at"##,
     r##"PRAGMA foreign_keys = ON;"##,
-    r##"ROLLBACK;"##,
     r##"SELECT id, application_id, kind, title, text, created_at FROM documents ORDER BY created_at DESC, id"##,
     r##"SELECT id, application_id, kind, title, text, created_at FROM documents ORDER BY id"##,
     r##"SELECT id, application_id, kind, title, text, created_at FROM documents WHERE application_id = $1 ORDER BY created_at DESC, id"##,

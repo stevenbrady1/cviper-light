@@ -26,7 +26,12 @@ const sql = vi.hoisted(() => {
   const execute = vi.fn<(query: string, values?: unknown[]) => Promise<{ rowsAffected: number }>>();
   const select = vi.fn<(query: string, values?: unknown[]) => Promise<unknown[]>>();
   const load = vi.fn<(url: string) => Promise<unknown>>();
-  return { execute, select, load, db: { execute, select } };
+  // Stands in for Rust's `db_transaction`: each statement through `execute`,
+  // stopping at the first failure. Atomicity itself is tested in sql_gate.rs.
+  const transaction = vi.fn(async (statements: { sql: string; values?: unknown[] }[]) => {
+    for (const { sql, values } of statements) await execute(sql, values);
+  });
+  return { execute, select, load, transaction, db: { execute, select, transaction } };
 });
 
 vi.mock('./sqlBridge', () => ({ default: { load: sql.load } }));
@@ -48,6 +53,7 @@ function insertedTables(): string[] {
 beforeEach(() => {
   vi.resetModules();
   sql.execute.mockReset();
+  sql.transaction.mockClear();
   sql.select.mockReset();
   sql.load.mockReset();
 
@@ -284,9 +290,9 @@ describe('writeAll', () => {
     const result = await writeAll(FULL);
 
     expect(isOk(result)).toBe(true);
-    expect(statements()[0]).toBe('BEGIN IMMEDIATE;');
-    expect(statements().at(-1)).toBe('COMMIT;');
-    expect(statements()).not.toContain('ROLLBACK;');
+    // ONE Rust call holds the transaction on one connection (L-473).
+    expect(sql.transaction).toHaveBeenCalledTimes(1);
+    expect(sql.transaction.mock.calls[0]?.[0].map((s) => s.sql)).toEqual(statements());
   });
 
   it('writes parents before children so the foreign keys hold, then the profile', async () => {
@@ -312,10 +318,8 @@ describe('writeAll', () => {
 
     await writeAll(FULL);
 
-    const issued = statements();
-    const profileAt = issued.findIndex((query) => /^INSERT INTO profile/.test(query));
-    expect(profileAt).toBeGreaterThan(issued.indexOf('BEGIN IMMEDIATE;'));
-    expect(profileAt).toBeLessThan(issued.indexOf('COMMIT;'));
+    const batch = sql.transaction.mock.calls[0]?.[0].map((s) => s.sql) ?? [];
+    expect(batch.some((query) => /^INSERT INTO profile/.test(query))).toBe(true);
   });
 
   it('boundary: a snapshot with no profile writes no profile row and touches nothing else', async () => {
@@ -350,10 +354,11 @@ describe('writeAll', () => {
     const result = await writeAll(EMPTY);
 
     expect(isOk(result)).toBe(true);
-    expect(statements()).toEqual(['BEGIN IMMEDIATE;', 'COMMIT;']);
+    expect(sql.transaction).toHaveBeenCalledTimes(1);
+    expect(sql.transaction.mock.calls[0]?.[0]).toEqual([]);
   });
 
-  it('rolls back and never commits when a row is rejected', async () => {
+  it('stops at a rejected row and reports it as a constraint failure', async () => {
     sql.execute.mockImplementation(async (query: string) => {
       if (/^INSERT INTO applications/.test(query)) {
         throw new Error('FOREIGN KEY constraint failed');
@@ -365,14 +370,12 @@ describe('writeAll', () => {
     const result = await writeAll(FULL);
 
     expect(isErr(result) && result.error.code).toBe('CONSTRAINT_VIOLATION');
-    expect(statements()).toContain('ROLLBACK;');
-    expect(statements()).not.toContain('COMMIT;');
+    expect(insertedTables()).not.toContain('documents');
   });
 
-  it('reports the original failure even when the rollback also fails', async () => {
+  it("reports the database's own words for the failure", async () => {
     sql.execute.mockImplementation(async (query: string) => {
       if (/^INSERT INTO jobs/.test(query)) throw new Error('UNIQUE constraint failed: jobs.id');
-      if (query === 'ROLLBACK;') throw new Error('cannot rollback - no transaction is active');
       return { rowsAffected: 1 };
     });
 
@@ -393,7 +396,8 @@ describe('writeAll', () => {
     });
 
     expect(isErr(result) && result.error.code).toBe('SERIALISE_FAILED');
-    // Not even BEGIN: the failure is detected before the transaction opens.
+    // No transaction at all: the failure is detected before one opens.
+    expect(sql.transaction).not.toHaveBeenCalled();
     expect(statements()).toEqual([]);
   });
 
@@ -411,7 +415,8 @@ describe('writeAll', () => {
     const competing = deleteJob('job-0001');
     await Promise.all([importing, competing]);
 
+    // The competing delete runs only after the whole import has been sent.
     expect(order.at(-1)).toBe('DELETE FROM jobs');
-    expect(order.indexOf('COMMIT;')).toBeLessThan(order.length - 1);
+    expect(order.filter((query) => query === 'DELETE FROM jobs')).toHaveLength(1);
   });
 });

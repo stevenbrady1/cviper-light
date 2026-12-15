@@ -10,7 +10,12 @@ const sql = vi.hoisted(() => {
   const execute = vi.fn<(query: string, values?: unknown[]) => Promise<{ rowsAffected: number }>>();
   const select = vi.fn<(query: string, values?: unknown[]) => Promise<unknown[]>>();
   const load = vi.fn<(url: string) => Promise<unknown>>();
-  return { execute, select, load, db: { execute, select } };
+  // Stands in for Rust's `db_transaction`: each statement through `execute`,
+  // stopping at the first failure. Atomicity itself is tested in sql_gate.rs.
+  const transaction = vi.fn(async (statements: { sql: string; values?: unknown[] }[]) => {
+    for (const { sql, values } of statements) await execute(sql, values);
+  });
+  return { execute, select, load, transaction, db: { execute, select, transaction } };
 });
 
 vi.mock('./sqlBridge', () => ({ default: { load: sql.load } }));
@@ -24,6 +29,7 @@ function statements(): string[] {
 beforeEach(() => {
   vi.resetModules();
   sql.execute.mockReset();
+  sql.transaction.mockClear();
   sql.select.mockReset();
   sql.load.mockReset();
 
@@ -55,17 +61,20 @@ describe('wipeAll', () => {
     const result = await wipeAll();
     expect(isOk(result)).toBe(true);
 
+    // Every delete in ONE Rust transaction call (L-473), then the vacuum.
+    expect(sql.transaction).toHaveBeenCalledTimes(1);
+    expect(sql.transaction.mock.calls[0]?.[0]).toEqual(
+      WIPE_ORDER.map((table) => ({ sql: `DELETE FROM ${table};` })),
+    );
     expect(statements()).toEqual([
-      'BEGIN IMMEDIATE;',
       ...WIPE_ORDER.map((table) => `DELETE FROM ${table};`),
-      'COMMIT;',
       'VACUUM;',
     ]);
     // Nothing is read on the way out.
     expect(sql.select).not.toHaveBeenCalled();
   });
 
-  it('rolls back and reports the original error when a delete fails', async () => {
+  it('reports the original error when a delete fails, and does not vacuum', async () => {
     const { wipeAll } = await import('./wipe');
 
     sql.execute.mockImplementation(async (query) => {
@@ -78,24 +87,8 @@ describe('wipeAll', () => {
     if (isErr(result)) expect(result.error.message).toContain('database is locked');
 
     const issued = statements();
-    expect(issued).toContain('ROLLBACK;');
-    expect(issued).not.toContain('COMMIT;');
     // No VACUUM after a failed wipe: compacting a database that still holds
     // the data would only rewrite the file the user was told is gone.
     expect(issued).not.toContain('VACUUM;');
-  });
-
-  it('still reports the delete error when the rollback itself fails', async () => {
-    const { wipeAll } = await import('./wipe');
-
-    sql.execute.mockImplementation(async (query) => {
-      if (query.startsWith('DELETE FROM jobs')) throw new Error('constraint failed');
-      if (query === 'ROLLBACK;') throw new Error('no transaction is active');
-      return { rowsAffected: 1 };
-    });
-
-    const result = await wipeAll();
-    expect(isErr(result)).toBe(true);
-    if (isErr(result)) expect(result.error.message).toContain('constraint failed');
   });
 });
