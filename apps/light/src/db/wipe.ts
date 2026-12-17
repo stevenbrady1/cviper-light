@@ -56,22 +56,8 @@ const VACUUM = approved('VACUUM;');
 
 export async function wipeAll(): Promise<Result<void, DbError>> {
   return withDb(async (db) => {
-    // IMMEDIATE takes the write lock up front, for the same reason `writeAll`
-    // does: SQLITE_BUSY half way through a wipe is the worst moment to learn
-    // the database is in use elsewhere.
-    await db.execute('BEGIN IMMEDIATE;');
-
-    try {
-      for (const statement of DELETE_EVERY_ROW) {
-        await db.execute(statement);
-      }
-      await db.execute('COMMIT;');
-    } catch (cause) {
-      // The ROLLBACK's own failure is deliberately not propagated; the
-      // original error is what the caller needs, and it is rethrown either way.
-      await db.execute('ROLLBACK;').catch(() => undefined);
-      throw cause;
-    }
+    // One Rust call, one connection, BEGIN IMMEDIATE ... COMMIT (L-473).
+    await db.transaction(DELETE_EVERY_ROW.map((sql) => ({ sql })));
 
     await db.execute(VACUUM);
   });
