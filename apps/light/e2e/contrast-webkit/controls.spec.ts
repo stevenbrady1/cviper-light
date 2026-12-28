@@ -2,7 +2,7 @@
  * Rendered WebKit checks for shared controls: marks, hints, error boxes, buttons, folds and tick boxes.
  *
  * One of the files that used to be `contrast-webkit.spec.ts`, split by screen
- * so two changes rarely edit the same test file (L-474). The harness, the
+ * so two changes rarely edit the same test file (L-475). The harness, the
  * honest limits and how this runs are in `session.ts`.
  */
 import assert from 'node:assert/strict';

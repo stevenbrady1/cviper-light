@@ -1,6 +1,6 @@
 /**
  * The rendered WebKit checks stay split by screen, and every part still runs
- * (L-474).
+ * (L-475).
  *
  * ============================================================================
  * WHY THIS EXISTS
@@ -73,7 +73,7 @@ function webkitScript(): string {
   return (parsed as { scripts?: Record<string, string> }).scripts?.['webkit'] ?? '';
 }
 
-describe('oversizedSpecs (L-474)', () => {
+describe('oversizedSpecs (L-475)', () => {
   it('lets a spec of exactly the limit through', () => {
     expect(oversizedSpecs([{ path: 'a.spec.ts', lines: 2000 }], 2000)).toEqual([]);
   });
@@ -98,7 +98,7 @@ describe('oversizedSpecs (L-474)', () => {
   });
 });
 
-describe('the rendered WebKit checks stay split by screen (L-474)', () => {
+describe('the rendered WebKit checks stay split by screen (L-475)', () => {
   it('the single 10,000-line file is gone', () => {
     expect(
       existsSync(join(REPO_ROOT, OLD_FILE)),

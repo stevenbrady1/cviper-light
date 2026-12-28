@@ -192,7 +192,7 @@ describe('the WebKit check runs in CI', () => {
   it('`pnpm webkit` also builds and drives the rendered contrast check', () => {
     const parsed: unknown = JSON.parse(read(MANIFEST_PATH));
     const scripts = (parsed as { scripts?: Record<string, string> }).scripts ?? {};
-    // One file per screen since L-474; `contrast-specs-split.contract.test.ts`
+    // One file per screen since L-475; `contrast-specs-split.contract.test.ts`
     // keeps the folder split and every file in it reached by this glob.
     const contrastSpecs = 'apps/light/e2e/contrast-webkit/*.spec.ts';
     const contrastSession = 'apps/light/e2e/contrast-webkit/session.ts';

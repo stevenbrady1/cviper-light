@@ -1,6 +1,6 @@
 /**
  * Helpers used by more than one of the rendered WebKit checks in this folder
- * (L-474). A helper used by one screen's file lives in that file instead.
+ * (L-475). A helper used by one screen's file lives in that file instead.
  */
 import assert from 'node:assert/strict';
 import { type Page } from 'playwright-core';
