@@ -3,7 +3,7 @@
  * L-342 — the submit row is pinned from `md:` up, and only from `md:` up.
  *
  * jsdom does no layout, so whether the row really stays on screen is proved in
- * `e2e/contrast-webkit.spec.ts`. This is the cheap half: phones stay out of it,
+ * `e2e/contrast-webkit/`. This is the cheap half: phones stay out of it,
  * since an on-screen keyboard plus a tall wrapped row would cover the fields,
  * and moving focus to Search never scrolls the form it is pinned over.
  */

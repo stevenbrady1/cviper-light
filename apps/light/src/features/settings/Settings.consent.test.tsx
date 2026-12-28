@@ -290,7 +290,7 @@ describe('Withdraw is a quiet control anyone can reach', () => {
   The list sits above Job boards and its rows arrive a moment after the screen
   has drawn. Where that really moves the section, the screen scrolls to it once
   more: only a real browser lays anything out, so that is measured in
-  `e2e/contrast-webkit.spec.ts`. Here: the list never makes a screen scroll
+  `e2e/contrast-webkit/`. Here: the list never makes a screen scroll
   that was not asked to, and never asks twice for a place that did not move
   (jsdom lays nothing out, so nothing moves).
 */

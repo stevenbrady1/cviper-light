@@ -3,7 +3,7 @@
  * L-401: on a desktop the Tracker's detail pane floats over the right edge of
  * the board instead of taking 380px from it. The board keeps every class it
  * had with the pane shut; the pane keeps focus while it covers the board.
- * jsdom does no layout, so widths are measured in `e2e/contrast-webkit.spec.ts`.
+ * jsdom does no layout, so widths are measured in `e2e/contrast-webkit/`.
  */
 import { type Application, type Job } from '@cviper/core-types';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';

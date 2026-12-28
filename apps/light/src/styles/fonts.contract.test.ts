@@ -21,7 +21,7 @@
  * with no error anywhere, and a licence left behind (or taken by mistake)
  * makes the bundle's own notices untrue.
  *
- * The BUILT stylesheet is checked too, by `e2e/contrast-webkit.spec.ts`, which
+ * The BUILT stylesheet is checked too, by `e2e/contrast-webkit/`, which
  * reads the production build this file cannot see.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

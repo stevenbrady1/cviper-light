@@ -9,7 +9,7 @@
  * when its OWN fold is open: `details[open] > summary > mark`. jsdom loads no
  * Tailwind, so these tests read the selector out of the class and ask the DOM
  * which marks it matches. The real turn is measured in WebKit
- * (`e2e/contrast-webkit.spec.ts`).
+ * (`e2e/contrast-webkit/`).
  */
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

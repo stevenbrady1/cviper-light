@@ -30,7 +30,7 @@
  * would pass on a component that had lost every one of these classes. Comments
  * are stripped first, so the comment explaining a rule can neither trip it nor
  * satisfy it. The real engine's answer (Inter, 600, face loaded) is measured in
- * `e2e/contrast-webkit.spec.ts`.
+ * `e2e/contrast-webkit/`.
  */
 import fs from 'node:fs';
 import path from 'node:path';

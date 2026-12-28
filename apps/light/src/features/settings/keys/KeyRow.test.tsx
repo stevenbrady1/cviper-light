@@ -10,7 +10,7 @@
  * fold's content in the DOM, styled as visible, reachable by role, clickable,
  * focusable from code AND by Tab — and it does not open a fold on Enter or
  * Space. So "Enter opens it" and "the key box is visible once open" are proved
- * in a real engine, in `e2e/contrast-webkit.spec.ts` ("Settings key rows").
+ * in a real engine, in `e2e/contrast-webkit/` ("Settings key rows").
  */
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

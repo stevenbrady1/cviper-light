@@ -26,7 +26,7 @@ import { WARNING_TRIANGLE } from './Icon';
  * the stem of the medium-weight text the marks sit beside. The up, down and
  * back arrows are one triangle, turned. The box itself is still exactly 1em
  * and aligned as before, so no row grows. `StateMark.size.test.tsx` holds the
- * size; `e2e/contrast-webkit.spec.ts` measures the rows in a real browser.
+ * size; `e2e/contrast-webkit/` measures the rows in a real browser.
  *
  * They are a component of their own, not nine more `Icon` names, because an
  * icon is decorative and a state mark is not. The L-215 check ("no symbol

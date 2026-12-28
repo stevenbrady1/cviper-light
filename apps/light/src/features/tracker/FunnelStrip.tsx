@@ -49,7 +49,7 @@ import { type TrackerEntry } from './model';
  * The sentence saying so is a Hint on "Applied so far" (L-387): ONE "i" for
  * the strip, on the one "so far", where keyboard and touch reach it too. That
  * label is on the phone's first row, which has room for it, so the strip takes
- * no extra row at 375px (measured in contrast-webkit.spec.ts).
+ * no extra row at 375px (measured in e2e/contrast-webkit/).
  */
 
 interface FunnelStripProps {

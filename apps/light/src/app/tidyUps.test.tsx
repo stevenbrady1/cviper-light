@@ -9,7 +9,7 @@
  *    `aria-controls` names it), so the slot cannot simply go: every child it
  *    holds is `hidden`, and the composer hides a slot like that. jsdom resolves
  *    no stylesheet, so the pixels are measured in WebKit
- *    (`e2e/contrast-webkit.spec.ts`); here the DOM the rule acts on is pinned.
+ *    (`e2e/contrast-webkit/`); here the DOM the rule acts on is pinned.
  *
  * 2. One empty state everywhere. Analysis, Tailor and the empty Tracker board
  *    move from the dashed box with a tinted icon tile onto the shared

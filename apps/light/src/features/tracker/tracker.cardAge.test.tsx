@@ -103,7 +103,7 @@ describe('the age line on a Tracker card (L-318)', () => {
 });
 
 describe('the age line wraps, never cut short (L-441)', () => {
-  // jsdom does no layout, so this pins the classes; `contrast-webkit.spec.ts`
+  // jsdom does no layout, so this pins the classes; `e2e/contrast-webkit/`
   // measures a long age wrapping inside a card at 1000×700 in a real engine.
   it('has no `truncate`, and breaks words instead', () => {
     const { age } = renderCard(daysAgo(30));

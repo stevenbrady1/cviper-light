@@ -42,7 +42,7 @@
  *
  * HONEST LIMITS: a control made with `createElement`, or one whose className
  * arrives through a variable or a prop, is invisible to this. Today there are
- * none. The WebKit checks in `e2e/contrast-webkit.spec.ts` measure the
+ * none. The WebKit checks in `e2e/contrast-webkit/` measure the
  * rendered result for the screens they reach.
  */
 import { readFileSync } from 'node:fs';

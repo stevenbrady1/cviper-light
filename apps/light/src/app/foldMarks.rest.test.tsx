@@ -9,7 +9,7 @@
  * Each title switches the browser's mark off and puts `<FoldMark />` first.
  * jsdom loads no Tailwind, so the turn is checked by asking the DOM which marks
  * the class's own selector picks. The real turn, and whole-pixel title heights,
- * are measured in WebKit (`e2e/contrast-webkit.spec.ts`).
+ * are measured in WebKit (`e2e/contrast-webkit/`).
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

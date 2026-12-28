@@ -9,7 +9,7 @@
  * shadow: white on navy makes the edge, and shadows are for things that float.
  * On a phone there is no panel: the view is white, edge to edge.
  *
- * jsdom does no layout, so this pins the classes; `e2e/contrast-webkit.spec.ts`
+ * jsdom does no layout, so this pins the classes; `e2e/contrast-webkit/`
  * measures the panel in a real browser.
  */
 import { cleanup, render, screen } from '@testing-library/react';

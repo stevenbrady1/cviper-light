@@ -469,7 +469,7 @@ describe('Delete', () => {
  * Each saved CV is one row (L-436): the name with its facts under it in small
  * grey, and Rename and Delete in a group after them, on the right from `md` up
  * and under the name on a phone. jsdom lays nothing out, so this proves the
- * shape the layout is built from; `e2e/contrast-webkit.spec.ts` measures where
+ * shape the layout is built from; `e2e/contrast-webkit/` measures where
  * it lands at 1000 and 375 wide.
  */
 describe('each saved CV is one row (L-436)', () => {

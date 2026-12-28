@@ -145,7 +145,7 @@ describe('a chat model was found', () => {
     const line = screen.getByTestId('on-this-pc-line');
     expect(line.textContent).toContain(id);
     // Unbroken text this long needs leave to break, or it pushes the box wide.
-    // WebKit measures the real thing in `e2e/contrast-webkit.spec.ts`.
+    // WebKit measures the real thing in `e2e/contrast-webkit/`.
     expect(line.className).toContain('break-words');
     expect(box.contains(screen.getByTestId('on-this-pc-status'))).toBe(true);
   });

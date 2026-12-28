@@ -1,6 +1,6 @@
 /**
  * The real app, mountable in a plain browser, for the rendered contrast check
- * (L-300). See `apps/light/e2e/contrast-webkit.spec.ts`.
+ * (L-300). See `apps/light/e2e/contrast-webkit/`.
  *
  * ============================================================================
  * WHAT IS STUBBED, AND WHY THAT IS HONEST FOR A COLOUR CHECK
