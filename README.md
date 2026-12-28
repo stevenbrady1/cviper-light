@@ -7,6 +7,8 @@ computer and keeps everything there.
 Windows and macOS, with an iPhone build target checked in CI. Tauri v2, React,
 SQLite.
 
+[![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://apps.microsoft.com/detail/9PKWNV9CGPWV)
+
 ## Who made this, and why
 
 CViper Light is made by one person, in the UK. It began as the free, local
@@ -22,8 +24,9 @@ It is early, and it is released. The first published release was
 carries a Windows installer and a signed, notarised macOS disk image, both also
 linked from [cviper.ai](https://cviper.ai). Windows shows a SmartScreen warning
 on the installer because it carries the project's own updater signature, not a
-paid Authenticode certificate — the Microsoft Store listing, which re-signs the
-package, is the planned fix. On any other platform the way to run it today is
+paid Authenticode certificate. The
+[Microsoft Store listing](https://apps.microsoft.com/detail/9PKWNV9CGPWV)
+re-signs the package, so installing from the Store avoids that warning. On any other platform the way to run it today is
 to build it yourself (below). There are no
 screenshots in this repository;
 [docs/app-store/SCREENSHOTS.md](docs/app-store/SCREENSHOTS.md) says which
