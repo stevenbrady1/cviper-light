@@ -177,7 +177,8 @@ export async function readAll(): Promise<Result<DbSnapshot, DbError>> {
  *
  * ATOMIC. Serialisation happens before the transaction opens, so an
  * unserialisable record writes nothing at all; anything the database rejects
- * triggers a ROLLBACK and the original error is what the caller sees.
+ * rolls the whole transaction back and the original error is what the caller
+ * sees.
  */
 export async function writeAll(snapshot: DbSnapshot): Promise<Result<void, DbError>> {
   // Serialise FIRST, outside the transaction. `analysisToValues` and
@@ -213,31 +214,14 @@ export async function writeAll(snapshot: DbSnapshot): Promise<Result<void, DbErr
     analyses: { sql: UPSERT_ANALYSIS, rows: analyses },
   };
 
-  return withDb(async (db) => {
-    // IMMEDIATE takes the write lock up front. The default deferred BEGIN takes
-    // it on the first write and can fail with SQLITE_BUSY mid-transaction,
-    // which is a far worse moment to discover the database is in use.
-    await db.execute('BEGIN IMMEDIATE;');
+  const statements = WRITE_ORDER.flatMap((table) =>
+    batches[table].rows.map((values) => ({ sql: batches[table].sql, values })),
+  );
+  // The profile is a MERGE like every other row: a file with a profile
+  // replaces the one row, a file without one leaves it alone. Inside the same
+  // transaction, so a profile cannot land while the rest rolls back.
+  if (profile !== null) statements.push({ sql: UPSERT_PROFILE, values: profile });
 
-    try {
-      for (const table of WRITE_ORDER) {
-        const batch = batches[table];
-        for (const values of batch.rows) {
-          await db.execute(batch.sql, values);
-        }
-      }
-      // The profile is a MERGE like every other row: a file with a profile
-      // replaces the one row, a file without one leaves it alone. Inside the
-      // same transaction, so a profile cannot land while the rest rolls back.
-      if (profile !== null) await db.execute(UPSERT_PROFILE, profile);
-      await db.execute('COMMIT;');
-    } catch (cause) {
-      // The ROLLBACK's own failure is deliberately not propagated: the caller
-      // needs the reason the IMPORT failed, and a rollback that reports "no
-      // transaction is active" means SQLite already rolled back for us. The
-      // original error is rethrown either way, so nothing is swallowed.
-      await db.execute('ROLLBACK;').catch(() => undefined);
-      throw cause;
-    }
-  });
+  // One Rust call, one connection, BEGIN IMMEDIATE ... COMMIT (L-473).
+  return withDb((db) => db.transaction(statements));
 }

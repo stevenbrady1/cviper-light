@@ -12,7 +12,12 @@ const sql = vi.hoisted(() => {
   const execute = vi.fn<(query: string, values?: unknown[]) => Promise<{ rowsAffected: number }>>();
   const select = vi.fn<(query: string, values?: unknown[]) => Promise<unknown[]>>();
   const load = vi.fn<(url: string) => Promise<unknown>>();
-  return { execute, select, load, db: { execute, select } };
+  // Stands in for Rust's `db_transaction`: each statement through `execute`,
+  // stopping at the first failure. Atomicity itself is tested in sql_gate.rs.
+  const transaction = vi.fn(async (statements: { sql: string; values?: unknown[] }[]) => {
+    for (const { sql, values } of statements) await execute(sql, values);
+  });
+  return { execute, select, load, transaction, db: { execute, select, transaction } };
 });
 
 vi.mock('./sqlBridge', () => ({ default: { load: sql.load } }));
@@ -28,6 +33,7 @@ function writes(): { query: string; values: unknown[] | undefined }[] {
 beforeEach(() => {
   vi.resetModules();
   sql.execute.mockReset();
+  sql.transaction.mockClear();
   sql.select.mockReset();
   sql.load.mockReset();
   sql.execute.mockResolvedValue({ rowsAffected: 1 });
@@ -124,8 +130,8 @@ describe('replaceInterviewSubstages', () => {
     const result = await replaceInterviewSubstages(STAGES);
 
     expect(isOk(result)).toBe(true);
-    const issued = writes();
-    expect(issued[0]?.query).toBe('BEGIN IMMEDIATE;');
+    expect(sql.transaction).toHaveBeenCalledTimes(1);
+    const issued = [{ query: 'transaction', values: undefined }, ...writes()];
     expect(issued[1]?.query).toMatch(
       /^INSERT INTO interview_substages .* ON CONFLICT \(id\) DO UPDATE/,
     );
@@ -138,7 +144,7 @@ describe('replaceInterviewSubstages', () => {
       query: 'DELETE FROM interview_substages WHERE id NOT IN (SELECT value FROM json_each($1))',
       values: ['["sub-a","sub-b"]'],
     });
-    expect(issued[4]?.query).toBe('COMMIT;');
+    expect(issued).toHaveLength(4);
   });
 
   it('boundary: an empty list deletes every sub-stage and binds nothing', async () => {
@@ -146,14 +152,11 @@ describe('replaceInterviewSubstages', () => {
 
     await replaceInterviewSubstages([]);
 
-    expect(writes().map((w) => w.query)).toEqual([
-      'BEGIN IMMEDIATE;',
-      'DELETE FROM interview_substages',
-      'COMMIT;',
-    ]);
+    expect(sql.transaction).toHaveBeenCalledTimes(1);
+    expect(writes()).toEqual([{ query: 'DELETE FROM interview_substages', values: undefined }]);
   });
 
-  it('rolls back and reports the original error when a write fails', async () => {
+  it('reports the original error when a write fails, and writes nothing after it', async () => {
     sql.execute.mockImplementation(async (query) => {
       if (query.startsWith('INSERT')) throw new Error('database is locked');
       return { rowsAffected: 1 };
@@ -163,9 +166,9 @@ describe('replaceInterviewSubstages', () => {
     const result = await replaceInterviewSubstages(STAGES);
 
     expect(isErr(result) && result.error.message).toContain('database is locked');
-    const issued = writes().map((w) => w.query);
-    expect(issued).toContain('ROLLBACK;');
-    expect(issued).not.toContain('COMMIT;');
+    expect(writes().map((w) => w.query)).not.toContain(
+      'DELETE FROM interview_substages WHERE id NOT IN (SELECT value FROM json_each($1))',
+    );
   });
 });
 

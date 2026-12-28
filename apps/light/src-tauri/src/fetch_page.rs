@@ -552,6 +552,9 @@ fn pinned_client(host: &str, addresses: &[SocketAddr]) -> Result<reqwest::Client
     reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .resolve_to_addrs(host, addresses)
+        // Through a proxy the PROXY resolves the name, so the pin and the
+        // private-address check would both be skipped (L-473).
+        .no_proxy()
         .build()
         .map_err(|_| Refusal::Network)
 }
@@ -1342,6 +1345,12 @@ mod tests {
         assert!(
             source.contains("resolve_to_addrs"),
             "the connection must be pinned to the addresses that were vetted"
+        );
+        // L-473: through a proxy, the PROXY resolves the name, so the pin
+        // above and the private-address check are both skipped.
+        assert!(
+            source.contains(".no_proxy()"),
+            "a proxy would resolve the name itself and could reach the user's own network"
         );
         // `prepare_destination` is inside the loop, so it runs for the first
         // address and for every redirect target.

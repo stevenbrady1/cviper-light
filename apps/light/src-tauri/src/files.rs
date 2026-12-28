@@ -597,11 +597,40 @@ fn write_text_export_at(path: &Path, contents: &str, extension: &str) -> Result<
     )
 }
 
-/// The one `fs::write`, with the three messages a save can end in. `otherwise`
+/// `path` with `.partial` added, in the same folder so the rename cannot cross disks.
+fn partial_path(path: &Path) -> std::path::PathBuf {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".partial");
+    path.with_file_name(name)
+}
+
+/// Write to a side file, then rename it over `path` (L-473).
+///
+/// `fs::write` truncates the target first, so a full disk or a pulled USB
+/// stick part way through destroyed the file being replaced — the user's
+/// earlier backup, under the same date-stamped name. A rename replaces the
+/// target whole or not at all, on Windows as elsewhere.
+fn write_whole_or_not_at_all(path: &Path, contents: &[u8]) -> std::io::Result<()> {
+    let partial = partial_path(path);
+    let written = fs::write(&partial, contents).and_then(|()| fs::rename(&partial, path));
+    if written.is_err() {
+        // Only a FILE is ours to clean up; never a folder that happens to share the name.
+        if partial.is_file() {
+            fs::remove_file(&partial).ok();
+        }
+    }
+    written
+}
+
+/// The one write, with the three messages a save can end in. `otherwise`
 /// names what was being written, because "the file" is what the user already
 /// knows and "the backup" or "the CV" is what they clicked.
-fn write_text_at(path: &Path, contents: &str, otherwise: &str) -> Result<(), String> {
-    fs::write(path, contents).map_err(|error| match error.kind() {
+fn write_text_at(
+    path: &Path,
+    contents: impl AsRef<[u8]>,
+    otherwise: &str,
+) -> Result<(), String> {
+    write_whole_or_not_at_all(path, contents.as_ref()).map_err(|error| match error.kind() {
         ErrorKind::NotFound => {
             "That folder no longer exists. Pick somewhere else to save the file.".to_string()
         }
@@ -1207,16 +1236,11 @@ fn write_bytes_export_at(path: &Path, bytes: &[u8], extension: &str) -> Result<(
         return Err("That document is too large to write.".to_string());
     }
 
-    fs::write(path, bytes).map_err(|error| match error.kind() {
-        ErrorKind::NotFound => {
-            "That folder no longer exists. Pick somewhere else to save the file.".to_string()
-        }
-        ErrorKind::PermissionDenied => {
-            "Windows would not let CViper write there. Pick a folder you own, such as Documents."
-                .to_string()
-        }
-        _ => "The document could not be written. Try saving it somewhere else.".to_string(),
-    })
+    write_text_at(
+        path,
+        bytes,
+        "The document could not be written. Try saving it somewhere else.",
+    )
 }
 
 /// Ask where to save a binary export — a tailored CV or a cover letter as a
@@ -1628,6 +1652,48 @@ mod tests {
         assert!(read.name.ends_with("round-trip.json"));
         assert!(!read.name.contains(std::path::MAIN_SEPARATOR));
 
+        fs::remove_file(&path).ok();
+    }
+
+    /// L-473: `fs::write` empties the target before writing, so a write that
+    /// failed part way destroyed the backup it was replacing. The new bytes go
+    /// to a side file first; here that side file cannot be made, and the old
+    /// backup must come through untouched.
+    #[test]
+    fn a_failed_overwrite_leaves_the_old_backup_whole() {
+        let path = temp_path("same-day.json");
+        fs::write(&path, "{\"old\":true}").unwrap();
+        fs::create_dir_all(partial_path(&path)).unwrap();
+
+        write_backup_at(&path, "{\"new\":true}").unwrap_err();
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), "{\"old\":true}");
+        fs::remove_dir(partial_path(&path)).ok();
+        fs::remove_file(&path).ok();
+    }
+
+    #[test]
+    fn an_overwrite_replaces_the_file_and_leaves_no_side_file() {
+        let path = temp_path("same-day.json");
+        fs::write(&path, "{\"old\":true}").unwrap();
+
+        write_backup_at(&path, "{\"new\":true}").unwrap();
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), "{\"new\":true}");
+        assert!(!partial_path(&path).exists());
+        fs::remove_file(&path).ok();
+    }
+
+    #[test]
+    fn a_binary_export_overwrites_through_the_same_side_file() {
+        let path = temp_path("letter.pdf");
+        fs::write(&path, b"%PDF-1.4 old").unwrap();
+        fs::create_dir_all(partial_path(&path)).unwrap();
+
+        write_bytes_export_at(&path, b"%PDF-1.4 new", "pdf").unwrap_err();
+
+        assert_eq!(fs::read(&path).unwrap(), b"%PDF-1.4 old");
+        fs::remove_dir(partial_path(&path)).ok();
         fs::remove_file(&path).ok();
     }
 

@@ -26,9 +26,20 @@ export interface QueryResult {
   readonly lastInsertId?: number;
 }
 
+/** One statement of a `transaction` batch. */
+export interface Statement {
+  readonly sql: string;
+  readonly values?: unknown[];
+}
+
 export interface SqlConnection {
   execute(query: string, values?: unknown[]): Promise<QueryResult>;
   select<T>(query: string, values?: unknown[]): Promise<T>;
+  /**
+   * Run every statement on one connection inside `BEGIN IMMEDIATE`, or none
+   * (L-473). Rust holds the transaction; see `transaction_on` in sql_gate.rs.
+   */
+  transaction(statements: readonly Statement[]): Promise<void>;
 }
 
 function load(url: string): Promise<SqlConnection> {
@@ -48,6 +59,11 @@ function load(url: string): Promise<SqlConnection> {
     },
     async select<T>(query: string, values: unknown[] = []) {
       return invoke<T>('db_select', { sql: query, values });
+    },
+    async transaction(statements) {
+      await invoke<null>('db_transaction', {
+        statements: statements.map(({ sql, values = [] }) => ({ sql, values })),
+      });
     },
   });
 }

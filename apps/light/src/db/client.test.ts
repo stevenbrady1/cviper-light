@@ -24,6 +24,8 @@ vi.mock('./sqlBridge', () => ({ default: { load: sql.load } }));
 /** Fresh module registry per test: the client caches its connection forever. */
 async function loadClient() {
   vi.resetModules();
+  // Registers `VACUUM;` with approved(), the sample approved statement here.
+  await import('./wipe');
   return import('./client');
 }
 
@@ -129,7 +131,7 @@ describe('withDb', () => {
     const { withDb } = await loadClient();
 
     const result = await withDb(async (db) => {
-      await db.execute('COMMIT;');
+      await db.execute('VACUUM;');
       return 'done';
     });
 
@@ -139,11 +141,11 @@ describe('withDb', () => {
   it('runs the pragma before the operation, never after', async () => {
     const { withDb } = await loadClient();
 
-    await withDb(async (db) => db.execute('COMMIT;'));
+    await withDb(async (db) => db.execute('VACUUM;'));
 
     expect(executedQueries()).toEqual([
       expect.stringMatching(/PRAGMA\s+foreign_keys\s*=\s*ON/i),
-      'COMMIT;',
+      'VACUUM;',
     ]);
   });
 });
@@ -172,9 +174,23 @@ describe('only approved statements reach the database (L-243)', () => {
   it('boundary: an approved statement with one extra character is not approved', async () => {
     const { withDb } = await loadClient();
 
-    expect(isErr(await withDb(async (db) => db.execute('COMMIT; ')))).toBe(true);
-    expect(isErr(await withDb(async (db) => db.execute('COMMIT;; ATTACH x AS y')))).toBe(true);
-    expect(isOk(await withDb(async (db) => db.execute('COMMIT;')))).toBe(true);
+    expect(isErr(await withDb(async (db) => db.execute('VACUUM; ')))).toBe(true);
+    expect(isErr(await withDb(async (db) => db.execute('VACUUM;; ATTACH x AS y')))).toBe(true);
+    expect(isOk(await withDb(async (db) => db.execute('VACUUM;')))).toBe(true);
+  });
+
+  // L-473: a transaction is checked statement by statement BEFORE Rust sees it.
+  it('negative: one unapproved statement refuses the whole transaction', async () => {
+    const { withDb } = await loadClient();
+    const transaction = vi.fn(async () => undefined);
+    sql.load.mockResolvedValue({ ...sql.db, transaction });
+
+    const result = await withDb(async (db) =>
+      db.transaction([{ sql: 'VACUUM;' }, { sql: 'ATTACH DATABASE x AS y' }]),
+    );
+
+    expect(isErr(result) && result.error.message).toContain('Not an approved statement');
+    expect(transaction).not.toHaveBeenCalled();
   });
 
   it('never lets two operations interleave', async () => {

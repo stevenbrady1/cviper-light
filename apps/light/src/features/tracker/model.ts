@@ -15,7 +15,7 @@ import {
 } from '@cviper/core-types';
 import { currencyFor } from '@cviper/job-apis';
 
-import { toLocalIsoDate } from '../../lib/dates';
+import { isIsoDate, toLocalIsoDate } from '../../lib/dates';
 
 /** A job and the application chasing it, as one thing the board can draw. */
 export interface TrackerEntry {
@@ -206,9 +206,6 @@ export const MAX_URL_LENGTH = 2000;
  */
 export const MAX_DESCRIPTION_LENGTH = 50_000;
 
-/** `YYYY-MM-DD` and nothing else. */
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 /**
  * Read a salary the way somebody copying one off an advert would type it.
  *
@@ -290,8 +287,7 @@ export function validateDraft(draft: ApplicationDraft, example = NO_CURRENCY_EXA
     const value = draft.postedDate.trim();
     // Both halves matter: `18/08/2026` is the wrong shape, and `2026-13-45` is
     // the right shape and not a day that exists.
-    const parsed = ISO_DATE.test(value) ? new Date(`${value}T00:00:00Z`) : null;
-    if (parsed === null || Number.isNaN(parsed.getTime())) {
+    if (!isIsoDate(value)) {
       errors.postedDate =
         'Write the date the advert went up as YYYY-MM-DD, for example 2026-08-18.';
     }

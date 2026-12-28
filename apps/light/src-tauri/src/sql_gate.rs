@@ -161,6 +161,47 @@ pub(crate) async fn select_on(
     Ok(out)
 }
 
+/// One statement in a `db_transaction` batch: the exact text and its values.
+#[derive(serde::Deserialize)]
+pub(crate) struct Statement {
+    sql: String,
+    #[serde(default)]
+    values: Vec<JsonValue>,
+}
+
+/// Run every statement on ONE connection inside `BEGIN IMMEDIATE`, or none (L-473).
+///
+/// `BEGIN;` / `COMMIT;` sent as separate `db_execute` calls were only atomic
+/// while the pool kept handing back the same connection. sqlx closes a
+/// connection older than its `max_lifetime` (30 min) when it is returned, so
+/// after half an hour the transaction ended after `BEGIN` and every later
+/// statement committed on its own. A `Transaction` holds its connection until
+/// commit or rollback. Every statement is checked BEFORE the transaction opens,
+/// so an unapproved one in the batch means nothing runs at all.
+pub(crate) async fn transaction_on(
+    pool: &Pool<Sqlite>,
+    statements: Vec<Statement>,
+) -> Result<(), String> {
+    if let Some(refused) = statements.iter().find(|s| !is_approved(&s.sql)) {
+        return Err(refusal(&refused.sql));
+    }
+    // IMMEDIATE takes the write lock up front: SQLITE_BUSY half way through an
+    // import is the worst moment to learn the database is in use.
+    let mut tx = pool
+        .begin_with("BEGIN IMMEDIATE")
+        .await
+        .map_err(|e| e.to_string())?;
+    for statement in statements {
+        if let Err(error) = (&mut *tx).execute(bind(&statement.sql, statement.values)).await {
+            // The statement's own error is what the caller needs. Dropping a
+            // `Transaction` also rolls back, so a failed rollback loses nothing.
+            let _ = tx.rollback().await;
+            return Err(error.to_string());
+        }
+    }
+    tx.commit().await.map_err(|e| e.to_string())
+}
+
 /// Why the database did not open at startup, when it did not (L-243, part 2).
 ///
 /// Managed by `lib.rs` only when registering the SQL plugin failed — a full
@@ -219,6 +260,14 @@ pub(crate) async fn db_select(
     select_on(&app_pool(&app).await?, &sql, values).await
 }
 
+#[tauri::command]
+pub(crate) async fn db_transaction(
+    app: AppHandle,
+    statements: Vec<Statement>,
+) -> Result<(), String> {
+    transaction_on(&app_pool(&app).await?, statements).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -256,13 +305,13 @@ mod tests {
 
     #[test]
     fn approval_is_exact_text_only() {
-        assert!(is_approved("COMMIT;"));
+        assert!(is_approved("VACUUM;"));
         assert!(
-            !is_approved("COMMIT; "),
+            !is_approved("VACUUM; "),
             "a trailing space is a different statement"
         );
-        assert!(!is_approved("commit;"), "case is part of the text");
-        assert!(!is_approved("COMMIT;; ATTACH DATABASE 'x' AS y"));
+        assert!(!is_approved("vacuum;"), "case is part of the text");
+        assert!(!is_approved("VACUUM;; ATTACH DATABASE 'x' AS y"));
         assert!(!is_approved(""));
     }
 
@@ -373,5 +422,116 @@ mod tests {
         ))
         .unwrap_err();
         assert!(error.contains("constraint failed"), "{error}");
+    }
+
+    fn statement(sql: &str, values: Vec<JsonValue>) -> Statement {
+        Statement {
+            sql: sql.to_string(),
+            values,
+        }
+    }
+
+    fn substage_upsert() -> &'static str {
+        APPROVED_SQL
+            .iter()
+            .find(|sql| sql.starts_with("INSERT INTO interview_substages"))
+            .unwrap()
+    }
+
+    fn substage_count(pool: &Pool<Sqlite>) -> i64 {
+        block_on(sqlx::query_scalar("SELECT COUNT(*) FROM interview_substages").fetch_one(pool))
+            .unwrap()
+    }
+
+    #[test]
+    fn a_transaction_commits_every_statement() {
+        let pool = memory_db();
+        let upsert = substage_upsert();
+        block_on(transaction_on(
+            &pool,
+            vec![
+                statement(upsert, vec![json!("a"), json!("A"), json!(0)]),
+                statement(upsert, vec![json!("b"), json!("B"), json!(1)]),
+            ],
+        ))
+        .unwrap();
+        assert_eq!(substage_count(&pool), 2);
+    }
+
+    #[test]
+    fn a_failing_statement_leaves_nothing_written_and_keeps_its_own_words() {
+        let pool = memory_db();
+        let upsert_job = APPROVED_SQL
+            .iter()
+            .find(|sql| sql.starts_with("INSERT INTO jobs"))
+            .unwrap();
+        let error = block_on(transaction_on(
+            &pool,
+            vec![
+                statement(substage_upsert(), vec![json!("a"), json!("A"), json!(0)]),
+                statement(upsert_job, vec![JsonValue::Null; upsert_job.matches('$').count()]),
+            ],
+        ))
+        .unwrap_err();
+        assert!(error.contains("constraint failed"), "{error}");
+        assert_eq!(substage_count(&pool), 0);
+    }
+
+    #[test]
+    fn one_unapproved_statement_refuses_the_whole_batch_before_anything_runs() {
+        let pool = memory_db();
+        let error = block_on(transaction_on(
+            &pool,
+            vec![
+                statement(substage_upsert(), vec![json!("a"), json!("A"), json!(0)]),
+                statement("ATTACH DATABASE '/tmp/evil.db' AS evil", vec![]),
+            ],
+        ))
+        .unwrap_err();
+        assert!(error.starts_with("Not an approved statement (L-243)"), "{error}");
+        assert_eq!(substage_count(&pool), 0);
+    }
+
+    /// The L-473 bug: the plugin's pool retires connections (sqlx's default
+    /// `max_lifetime` is 30 minutes). Here every connection is retired the
+    /// moment it is returned, which is what separate BEGIN/COMMIT calls met
+    /// after half an hour. A transaction keeps its connection throughout.
+    #[test]
+    fn a_transaction_survives_a_pool_that_retires_connections() {
+        let path = std::env::temp_dir().join(format!(
+            "cviper-l473-{}-{:?}.db",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_file(&path);
+        let pool = block_on(async {
+            let pool = SqlitePoolOptions::new()
+                .max_lifetime(std::time::Duration::ZERO)
+                .connect_with(
+                    sqlx::sqlite::SqliteConnectOptions::new()
+                        .filename(&path)
+                        .create_if_missing(true),
+                )
+                .await
+                .unwrap();
+            for migration in crate::db::migrations() {
+                pool.execute(migration.sql).await.unwrap();
+            }
+            pool
+        });
+
+        let upsert = substage_upsert();
+        block_on(transaction_on(
+            &pool,
+            vec![
+                statement(upsert, vec![json!("a"), json!("A"), json!(0)]),
+                statement(upsert, vec![json!("b"), json!("B"), json!(1)]),
+            ],
+        ))
+        .unwrap();
+        assert_eq!(substage_count(&pool), 2);
+
+        block_on(pool.close());
+        let _ = std::fs::remove_file(&path);
     }
 }

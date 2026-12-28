@@ -56,28 +56,20 @@ export async function listInterviewSubstages(): Promise<Result<InterviewSubstage
 export async function replaceInterviewSubstages(
   substages: readonly InterviewSubstage[],
 ): Promise<Result<void, DbError>> {
-  const written = await withDb(async (db) => {
-    await db.execute('BEGIN IMMEDIATE;');
-
-    try {
-      for (const substage of substages) {
-        await db.execute(UPSERT, interviewSubstageToValues(substage));
-      }
-
-      if (substages.length === 0) {
-        await db.execute(DELETE_ALL);
-      } else {
-        await db.execute(KEEP_ONLY, [JSON.stringify(substages.map((substage) => substage.id))]);
-      }
-
-      await db.execute('COMMIT;');
-    } catch (cause) {
-      // The ROLLBACK's own failure is deliberately not propagated: the caller
-      // needs the reason the SAVE failed. The original error is rethrown.
-      await db.execute('ROLLBACK;').catch(() => undefined);
-      throw cause;
-    }
-  }, TABLE);
+  // One Rust call, one connection, BEGIN IMMEDIATE ... COMMIT (L-473).
+  const written = await withDb(
+    (db) =>
+      db.transaction([
+        ...substages.map((substage) => ({
+          sql: UPSERT,
+          values: interviewSubstageToValues(substage),
+        })),
+        substages.length === 0
+          ? { sql: DELETE_ALL }
+          : { sql: KEEP_ONLY, values: [JSON.stringify(substages.map((substage) => substage.id))] },
+      ]),
+    TABLE,
+  );
 
   return written.ok ? ok(undefined) : written;
 }

@@ -23,10 +23,10 @@ describe('sqlBridge (L-243)', () => {
     const db = await bridge.load(DB_URL);
     expect(fakes.invoke).not.toHaveBeenCalled();
 
-    const result = await db.execute('COMMIT;', ['a', 1, null]);
+    const result = await db.execute('VACUUM;', ['a', 1, null]);
 
     expect(fakes.invoke).toHaveBeenCalledWith('db_execute', {
-      sql: 'COMMIT;',
+      sql: 'VACUUM;',
       values: ['a', 1, null],
     });
     expect(result).toEqual({ rowsAffected: 2, lastInsertId: 7 });
@@ -47,8 +47,24 @@ describe('sqlBridge (L-243)', () => {
   it('boundary: no values means an empty list, never undefined', async () => {
     fakes.invoke.mockResolvedValue([0, 0]);
     const db = await bridge.load(DB_URL);
-    await db.execute('COMMIT;');
-    expect(fakes.invoke.mock.calls[0]?.[1]).toEqual({ sql: 'COMMIT;', values: [] });
+    await db.execute('VACUUM;');
+    expect(fakes.invoke.mock.calls[0]?.[1]).toEqual({ sql: 'VACUUM;', values: [] });
+  });
+
+  // L-473: the whole batch goes to Rust in ONE call, so one connection runs it.
+  it('sends a transaction to db_transaction as one call, values defaulted', async () => {
+    fakes.invoke.mockResolvedValue(null);
+    const db = await bridge.load(DB_URL);
+
+    await db.transaction([{ sql: 'DELETE FROM jobs;' }, { sql: 'VACUUM;', values: [1] }]);
+
+    expect(fakes.invoke).toHaveBeenCalledTimes(1);
+    expect(fakes.invoke).toHaveBeenCalledWith('db_transaction', {
+      statements: [
+        { sql: 'DELETE FROM jobs;', values: [] },
+        { sql: 'VACUUM;', values: [1] },
+      ],
+    });
   });
 
   it('negative: refuses to open any other database file', async () => {

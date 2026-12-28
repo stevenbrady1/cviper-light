@@ -75,6 +75,11 @@ function parseIsoDateAtUtcMidnight(date: string): number | null {
   return roundTrip === date ? time : null;
 }
 
+/** True only for a real calendar day written `YYYY-MM-DD`: `2026-02-30` is not one. */
+export function isIsoDate(date: string): boolean {
+  return parseIsoDateAtUtcMidnight(date) !== null;
+}
+
 /**
  * Whole calendar days from `from` to `to`. Negative when `to` is earlier.
  *

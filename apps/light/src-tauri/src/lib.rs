@@ -145,6 +145,7 @@ pub fn run() {
             // `approved_sql.rs`. See sql_gate.rs.
             sql_gate::db_execute,
             sql_gate::db_select,
+            sql_gate::db_transaction,
             // The provider transport. Rust owns every base URL and injects the
             // API key from the keyring, so a compromised frontend can still
             // only reach the APIs named in providers.rs.
