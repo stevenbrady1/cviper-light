@@ -14,7 +14,7 @@
  * `type="button"`, so it never submits the search.
  *
  * jsdom draws no layout, so the wrap, the 44px phone height and the sticky
- * place are proved in `e2e/contrast-webkit.spec.ts`.
+ * place are proved in `e2e/contrast-webkit/`.
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

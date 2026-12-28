@@ -8,7 +8,7 @@
  * the next — so the count came away from its title and stopped lining up with
  * "SAVED  1", "APPLIED  1", "OFFER  0" next to it. The control now sits just
  * under the header. jsdom does no layout, so these tests pin the DOM ORDER that
- * the layout follows; `contrast-webkit.spec.ts` measures the width in a real
+ * the layout follows; `e2e/contrast-webkit/` measures the width in a real
  * engine.
  */
 import {

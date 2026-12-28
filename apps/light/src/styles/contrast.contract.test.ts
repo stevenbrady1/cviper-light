@@ -27,7 +27,7 @@
  * It CANNOT see: a text colour whose background is set by a parent in another
  * component or file (the parent's surface is invisible to a grep), classes built
  * by string concatenation, or inline `style`. Those need a rendered check, and
- * since L-300 there is one: `e2e/contrast-webkit.spec.ts` runs axe on the real,
+ * since L-300 there is one: `e2e/contrast-webkit/` runs axe on the real,
  * styled app under WebKit in `pnpm webkit` (CI's `webkit` job).
  *
  * ============================================================================

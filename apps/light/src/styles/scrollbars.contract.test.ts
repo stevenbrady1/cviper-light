@@ -29,7 +29,7 @@
  *      shipped CSS (comments removed) or in a shipped `.ts`/`.tsx` string or
  *      class string, and no `scrollbarWidth` / `scrollbarColor` style property.
  *
- * The real width, 10px, is measured in a real engine by `e2e/contrast-webkit.spec.ts`
+ * The real width, 10px, is measured in a real engine by `e2e/contrast-webkit/`
  * ("slim scroll bars"). HONEST LIMIT: that engine is WebKit, not WebView2;
  * the Smoke pictures are the WebView2 proof.
  */

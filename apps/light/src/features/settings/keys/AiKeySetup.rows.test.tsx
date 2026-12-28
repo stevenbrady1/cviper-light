@@ -7,7 +7,7 @@
  * whether a row is open or not. These tests look at what jsdom CAN tell: which
  * rows are closed (`details.open`), what each closed title says, and the order
  * of things inside a row. Whether a row really opens is proved in a real
- * engine (`e2e/contrast-webkit.spec.ts`, "Settings key rows").
+ * engine (`e2e/contrast-webkit/`, "Settings key rows").
  */
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

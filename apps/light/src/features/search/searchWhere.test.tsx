@@ -11,7 +11,7 @@
  *
  * jsdom draws a closed fold's content and lets it be clicked, so these tests
  * read `details.open` for the fold itself; whether the content is really out
- * of reach when closed is proved in WebKit (`e2e/contrast-webkit.spec.ts`).
+ * of reach when closed is proved in WebKit (`e2e/contrast-webkit/`).
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -179,7 +179,7 @@ describe('"Where to look" is a fold (L-398)', () => {
 /*
   L-437: the fold draws its own chevron instead of the browser's ▸. jsdom has
   no layout, so whether the browser's mark is really gone, and whether ours
-  turns, is measured in WebKit (`e2e/contrast-webkit.spec.ts`).
+  turns, is measured in WebKit (`e2e/contrast-webkit/`).
 */
 describe('"Where to look" draws its own fold mark (L-437)', () => {
   const mark = () => fold().querySelector('summary [data-testid="search-where-mark"]');

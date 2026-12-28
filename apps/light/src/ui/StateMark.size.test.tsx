@@ -12,7 +12,7 @@
  * numbers: every point a path visits and every circle's edge, widened by half
  * the line width (the caps and joins are round, so the line reaches exactly
  * that far past a point). The rendered check — a row is no taller with a mark
- * than without — is in `e2e/contrast-webkit.spec.ts`.
+ * than without — is in `e2e/contrast-webkit/`.
  */
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';

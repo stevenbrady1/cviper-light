@@ -248,7 +248,7 @@ describe('PageHeader', () => {
    * icon the rail already shows for the same screen, so it went, and the title
    * took the room: 30px on a 32px line, the same line as the old 24px title, so
    * the header bar stays 85px tall (the real-browser cap in
-   * `e2e/contrast-webkit.spec.ts`).
+   * `e2e/contrast-webkit/`).
    */
   it('the page title is 30px on a 32px line (L-431)', () => {
     render(<PageHeader title="Tracker" subtitle="Every application." />);

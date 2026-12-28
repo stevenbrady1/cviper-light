@@ -12,7 +12,7 @@
  *     clipped with "…", and how close it is on the next, never clipped.
  *
  * jsdom does no layout, so how many lines a title takes is measured in the
- * real browser (`e2e/contrast-webkit.spec.ts`). Here the classes are the pin.
+ * real browser (`e2e/contrast-webkit/`). Here the classes are the pin.
  */
 import { type Application, type Job } from '@cviper/core-types';
 import { cleanup, render, screen } from '@testing-library/react';

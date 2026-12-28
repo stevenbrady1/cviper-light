@@ -3,7 +3,7 @@
  *
  * jsdom has no `document.fonts` and does no layout, so this checks the
  * request and the guards. Whether a screen still moves when a face lands is
- * measured on the real engine: `e2e/contrast-webkit.spec.ts`, "the mono font
+ * measured on the real engine: `e2e/contrast-webkit/`, "the mono font
  * cannot move Settings after a jump (L-364)".
  */
 import { describe, expect, it, vi } from 'vitest';

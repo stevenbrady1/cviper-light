@@ -239,7 +239,7 @@ describe('ErrorBox — what goes inside', () => {
   // An UNBROKEN token — a file path or web address with no spaces — used to run
   // off the edge: none of the strips or boxes carried `break-words` (L-374).
   // jsdom cannot measure it, so this pins the class; the WebKit job measures
-  // the real layout at 375px and 1000px (`e2e/contrast-webkit.spec.ts`).
+  // the real layout at 375px and 1000px (`e2e/contrast-webkit/`).
   it('a very long UNBROKEN message breaks: every shape carries `break-words` (L-374)', () => {
     const path = `C:\\Users\\someone\\AppData\\Roaming\\com.cviper.light\\${'NestedFolder\\'.repeat(12)}cviper.json`;
     render(

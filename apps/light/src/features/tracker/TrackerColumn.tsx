@@ -122,7 +122,7 @@ export function TrackerColumn({
         count dropped under the name with the button and no longer lined up with
         its neighbours. The button lives in its own row under the heading, where
         it takes no width from the count, and comes before the cards in focus
-        order. `contrast-webkit.spec.ts` measures the heading in a real engine.
+        order. `e2e/contrast-webkit/` measures the heading in a real engine.
       */}
       <header className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-2 pt-2 pb-0.5">
         <h2 className="min-w-0 text-xs font-semibold text-ink-muted">{STATUS_LABELS[status]}</h2>

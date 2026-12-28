@@ -6,7 +6,7 @@
  *
  * Width is simulated through `matchMedia`, as in `App.mobile.test.tsx`. jsdom
  * does no layout: whether the pane really covers the window is checked in
- * WebKit (`e2e/contrast-webkit.spec.ts`).
+ * WebKit (`e2e/contrast-webkit/`).
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
